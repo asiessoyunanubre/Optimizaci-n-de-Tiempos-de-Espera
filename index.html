@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimColas M/M/s — Optimización de Tiempos de Espera</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────── -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <span class="brand-icon">⬡</span>
+      <span>SimColas<em>MMs</em></span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#inicio">Inicio</a></li>
+      <li><a href="#simulador">Simulador</a></li>
+      <li><a href="#teoria">Teoría</a></li>
+      <li><a href="#resultados">Resultados</a></li>
+      <li><a href="#acerca">Acerca</a></li>
+    </ul>
+    <button class="hamburger" id="hamburger" aria-label="Menú">☰</button>
+  </div>
+  <div class="nav-mobile" id="navMobile">
+    <a href="#inicio">Inicio</a>
+    <a href="#simulador">Simulador</a>
+    <a href="#teoria">Teoría</a>
+    <a href="#resultados">Resultados</a>
+    <a href="#acerca">Acerca</a>
+  </div>
+</nav>
+
+<!-- ── HERO ──────────────────────────────────────────────── -->
+<section id="inicio" class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Modelado &amp; Simulación de Sistemas</div>
+    <h1>Optimización de<br/><span class="accent">Tiempos de Espera</span></h1>
+    <p class="hero-sub">Simulación de eventos discretos sobre sistemas de colas <strong>M/M/s</strong>. Evalúa el impacto del número de servidores y tasas de llegada sobre el rendimiento del sistema.</p>
+    <div class="hero-ctas">
+      <a href="#simulador" class="btn-primary">Iniciar simulación →</a>
+      <a href="#teoria" class="btn-ghost">Ver teoría</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><span class="hstat-val" id="hs-lambda">—</span><span class="hstat-label">λ Tasa llegada</span></div>
+      <div class="hstat"><span class="hstat-val" id="hs-mu">—</span><span class="hstat-label">μ Tasa servicio</span></div>
+      <div class="hstat"><span class="hstat-val" id="hs-servers">—</span><span class="hstat-label">s Servidores</span></div>
+      <div class="hstat"><span class="hstat-val" id="hs-rho">—</span><span class="hstat-label">ρ Utilización</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <canvas id="heroCanvas" width="520" height="400"></canvas>
+  </div>
+</section>
+
+<!-- ── SIMULADOR ─────────────────────────────────────────── -->
+<section id="simulador" class="section-simulador">
+  <div class="container">
+    <h2 class="section-title">Configurar Simulación</h2>
+    <p class="section-sub">Ingresa los parámetros del sistema de colas M/M/s y ejecuta la simulación.</p>
+
+    <div class="sim-layout">
+      <!-- Panel de parámetros -->
+      <div class="param-panel">
+        <h3>Parámetros del Sistema</h3>
+
+        <div class="param-group">
+          <label for="p-lambda">
+            Tasa de llegada (λ)
+            <span class="param-hint">Clientes por unidad de tiempo</span>
+          </label>
+          <div class="param-row">
+            <input type="range" id="p-lambda-range" min="0.5" max="10" step="0.5" value="3" />
+            <input type="number" id="p-lambda" min="0.1" max="20" step="0.1" value="3" class="param-num" />
+          </div>
+        </div>
+
+        <div class="param-group">
+          <label for="p-mu">
+            Tasa de servicio (μ)
+            <span class="param-hint">Clientes atendidos por servidor por tiempo</span>
+          </label>
+          <div class="param-row">
+            <input type="range" id="p-mu-range" min="0.5" max="10" step="0.5" value="2" />
+            <input type="number" id="p-mu" min="0.1" max="20" step="0.1" value="2" class="param-num" />
+          </div>
+        </div>
+
+        <div class="param-group">
+          <label for="p-servers">
+            Número de servidores (s)
+            <span class="param-hint">Canales de atención paralelos</span>
+          </label>
+          <div class="param-row">
+            <input type="range" id="p-servers-range" min="1" max="10" step="1" value="2" />
+            <input type="number" id="p-servers" min="1" max="20" step="1" value="2" class="param-num" />
+          </div>
+        </div>
+
+        <div class="param-group">
+          <label for="p-arrivals">
+            Número de llegadas a simular
+            <span class="param-hint">Más llegadas = mayor precisión</span>
+          </label>
+          <div class="param-row">
+            <input type="range" id="p-arrivals-range" min="100" max="5000" step="100" value="1000" />
+            <input type="number" id="p-arrivals" min="50" max="10000" step="50" value="1000" class="param-num" />
+          </div>
+        </div>
+
+        <div class="param-group">
+          <label for="p-seed">
+            Semilla aleatoria
+            <span class="param-hint">Para reproducibilidad de resultados</span>
+          </label>
+          <input type="number" id="p-seed" min="0" max="99999" value="42" class="param-num full" />
+        </div>
+
+        <div class="stability-warning" id="stabilityWarn" style="display:none">
+          ⚠️ Sistema <strong>inestable</strong>: ρ = λ/(s·μ) ≥ 1. La cola crecerá indefinidamente.
+        </div>
+
+        <button class="btn-run" id="btnRun">
+          <span class="btn-run-icon">▶</span> Ejecutar simulación
+        </button>
+        <button class="btn-export" id="btnExport" disabled>
+          ↓ Exportar resultados CSV
+        </button>
+      </div>
+
+      <!-- Panel de métricas en vivo -->
+      <div class="metrics-panel">
+        <h3>Métricas del Sistema</h3>
+
+        <div class="metrics-grid">
+          <div class="metric-card" id="mc-rho">
+            <div class="metric-label">Utilización (ρ)</div>
+            <div class="metric-value">—</div>
+            <div class="metric-sub">λ / (s · μ)</div>
+          </div>
+          <div class="metric-card" id="mc-lq">
+            <div class="metric-label">Clientes en cola (Lq)</div>
+            <div class="metric-value">—</div>
+            <div class="metric-sub">Promedio esperando</div>
+          </div>
+          <div class="metric-card" id="mc-l">
+            <div class="metric-label">Clientes en sistema (L)</div>
+            <div class="metric-value">—</div>
+            <div class="metric-sub">Lq + λ/μ</div>
+          </div>
+          <div class="metric-card" id="mc-wq">
+            <div class="metric-label">Tiempo en cola (Wq)</div>
+            <div class="metric-value">—</div>
+            <div class="metric-sub">Espera promedio</div>
+          </div>
+          <div class="metric-card" id="mc-w">
+            <div class="metric-label">Tiempo en sistema (W)</div>
+            <div class="metric-value">—</div>
+            <div class="metric-sub">Wq + 1/μ</div>
+          </div>
+          <div class="metric-card" id="mc-p0">
+            <div class="metric-label">Prob. sistema vacío (P₀)</div>
+            <div class="metric-value">—</div>
+            <div class="metric-sub">Servidores ociosos</div>
+          </div>
+        </div>
+
+        <div class="comparison-block" id="comparisonBlock" style="display:none">
+          <h4>Comparación: Teórico vs Simulado</h4>
+          <table class="cmp-table">
+            <thead>
+              <tr><th>Métrica</th><th>Teórico</th><th>Simulado</th><th>Error %</th></tr>
+            </thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de progreso -->
+    <div class="progress-bar-wrap" id="progressWrap" style="display:none">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <span id="progressLabel">Simulando...</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── GRÁFICAS ───────────────────────────────────────────── -->
+<section id="resultados" class="section-charts">
+  <div class="container">
+    <h2 class="section-title">Resultados Visuales</h2>
+    <p class="section-sub">Las gráficas se actualizan al ejecutar la simulación.</p>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h4>Tamaño de cola en el tiempo</h4>
+        <canvas id="chartQueue" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Distribución de tiempos de espera</h4>
+        <canvas id="chartWait" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Utilización vs N° servidores</h4>
+        <canvas id="chartUtil" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <h4>Wq vs N° servidores (análisis)</h4>
+        <canvas id="chartWqServers" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TEORÍA ─────────────────────────────────────────────── -->
+<section id="teoria" class="section-teoria">
+  <div class="container">
+    <h2 class="section-title">Fundamentos Teóricos</h2>
+    <p class="section-sub">El modelo M/M/s es la base de la teoría de colas con múltiples servidores.</p>
+
+    <div class="teoria-grid">
+      <div class="teoria-card">
+        <div class="teoria-icon">λ</div>
+        <h4>Proceso de Poisson</h4>
+        <p>Las llegadas siguen una distribución de <strong>Poisson</strong> con tasa λ. Los tiempos entre llegadas son exponencialmente distribuidos con media 1/λ, lo que garantiza la propiedad de falta de memoria (Markoviana).</p>
+        <div class="formula">T<sub>llegada</sub> ~ Exp(λ)</div>
+      </div>
+      <div class="teoria-card">
+        <div class="teoria-icon">μ</div>
+        <h4>Distribución Exponencial</h4>
+        <p>Los tiempos de servicio son <strong>exponencialmente distribuidos</strong> con tasa μ por servidor. La propiedad Markoviana permite calcular métricas de desempeño en estado estacionario.</p>
+        <div class="formula">T<sub>servicio</sub> ~ Exp(μ)</div>
+      </div>
+      <div class="teoria-card">
+        <div class="teoria-icon">ρ</div>
+        <h4>Factor de Utilización</h4>
+        <p>El factor de tráfico ρ = λ/(s·μ) debe ser <strong>menor que 1</strong> para garantizar estabilidad del sistema. Cuando ρ ≥ 1, la cola crece sin límite.</p>
+        <div class="formula">ρ = λ / (s · μ) &lt; 1</div>
+      </div>
+      <div class="teoria-card">
+        <div class="teoria-icon">P₀</div>
+        <h4>Probabilidad Estado Vacío</h4>
+        <p>La probabilidad de que el sistema esté completamente vacío (P₀) se calcula usando la <strong>fórmula de Erlang-C</strong>, base de todas las demás métricas.</p>
+        <div class="formula">P₀ = [Σ(ρs)ⁿ/n! + (ρs)ˢ/(s!·(1-ρ))]⁻¹</div>
+      </div>
+      <div class="teoria-card">
+        <div class="teoria-icon">Lq</div>
+        <h4>Clientes en Cola</h4>
+        <p>El número promedio de clientes esperando en la cola (sin ser atendidos) se obtiene directamente de la fórmula de Erlang-C y el factor de utilización.</p>
+        <div class="formula">Lq = P₀·(λ/μ)ˢ·ρ / (s!·(1-ρ)²)</div>
+      </div>
+      <div class="teoria-card">
+        <div class="teoria-icon">W</div>
+        <h4>Ley de Little</h4>
+        <p>La <strong>Ley de Little</strong> (L = λW) relaciona el número promedio de clientes en el sistema con el tiempo de permanencia y la tasa de llegada.</p>
+        <div class="formula">L = λ·W &nbsp;|&nbsp; Lq = λ·Wq</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ACERCA ──────────────────────────────────────────────── -->
+<section id="acerca" class="section-acerca">
+  <div class="container">
+    <h2 class="section-title">Acerca del Proyecto</h2>
+    <div class="acerca-grid">
+      <div class="acerca-info">
+        <h3>Simulación de Sistemas de Colas</h3>
+        <p>Este proyecto implementa un simulador estocástico de eventos discretos para el modelo M/M/s, desarrollado como parte de la línea de investigación en <strong>Modelado y Simulación de Sistemas</strong>.</p>
+        <p>El simulador permite experimentar con escenarios "qué pasaría si" sin incurrir en costos reales, proporcionando una base científica para la toma de decisiones en optimización de recursos.</p>
+        <div class="tech-stack">
+          <span class="tech-tag">HTML5</span>
+          <span class="tech-tag">CSS3</span>
+          <span class="tech-tag">JavaScript ES6+</span>
+          <span class="tech-tag">Chart.js</span>
+          <span class="tech-tag">Teoría de Colas</span>
+          <span class="tech-tag">Distribución Exponencial</span>
+        </div>
+      </div>
+      <div class="acerca-objetivos">
+        <h3>Objetivos del Proyecto</h3>
+        <ul class="obj-list">
+          <li><span class="obj-num">01</span>Caracterizar procesos de llegada y servicio mediante distribuciones de probabilidad</li>
+          <li><span class="obj-num">02</span>Codificar la lógica del simulador M/M/s con generadores exponenciales</li>
+          <li><span class="obj-num">03</span>Validar el modelo comparando resultados simulados vs valores teóricos de Erlang-C</li>
+          <li><span class="obj-num">04</span>Identificar la configuración óptima de servidores para Wq bajo umbral crítico</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-icon">⬡</span> SimColas M/M/s
+      </div>
+      <div class="footer-info">
+        Proyecto: Optimización de Tiempos de Espera · Modelado y Simulación de Sistemas
+      </div>
+      <div class="footer-repo">
+        <a href="https://github.com/asiessoyunanubre/Rrubrica-corte2" target="_blank">
+          ↗ Repositorio GitHub
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Botón flotante -->
+<a class="fab" href="#simulador" title="Ir al simulador">▶</a>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="simulator.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

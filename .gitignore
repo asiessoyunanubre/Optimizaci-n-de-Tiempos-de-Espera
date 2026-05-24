@@ -1,0 +1,21 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Dependencias (este proyecto no las usa, pero por si acaso)
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Variables de entorno
+.env
+.env.local
